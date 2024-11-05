@@ -54,6 +54,46 @@ final class Dome {
         } finally { lock.unlock(); }
     }
 
+    // A timeout before acquiring the lock changes nothing. Once sealed,
+    // cancellation or timeout of the observer never undoes the transition.
+    enum Drain { BUSY, PENDING, EMPTY, SUPERSEDED }
+    Drain drain(Duration span, boolean terminal) throws InterruptedException {
+        var b = new Budget(span);
+        if (!b.acquire(lock)) return Drain.BUSY;
+        try {
+            int closing = state.round();
+            if (terminal) state.stop();
+            else state.close();
+            changed.signalAll();
+            while (state.round() == closing && !state.empty()) {
+                if (b.left() == 0) return Drain.PENDING;
+                changed.awaitNanos(b.left());
+            }
+            return state.round() == closing ? Drain.EMPTY : Drain.SUPERSEDED;
+        } finally { lock.unlock(); }
+    }
+
+    // A private booking ends one show and starts the next in a single turn.
+    boolean exchange(Projection.Pass last, Duration span) throws InterruptedException {
+        var b = new Budget(span);
+        if (!b.acquire(lock)) return false;
+        try {
+            state.exchange(last);
+            changed.signalAll();
+            return true;
+        } finally { lock.unlock(); }
+    }
+
+    boolean reopen(Duration span) throws InterruptedException {
+        var b = new Budget(span);
+        if (!b.acquire(lock)) return false;
+        try {
+            state.reopen();
+            changed.signalAll();
+            return true;
+        } finally { lock.unlock(); }
+    }
+
     List<Projection.Row> rows() {
         lock.lock();
         try { return state.rows(); }
