@@ -44,6 +44,14 @@ final class Projection {
         record(Op.GIVE, pass.id);
     }
 
+    void exchange(Pass last) {
+        if (phase != Phase.OPEN || live.size() != 1 || !live.contains(last)
+                || round == Integer.MAX_VALUE) throw new IllegalStateException("not last");
+        close();
+        give(last);
+        reopen();
+    }
+
     void close() {
         if (phase != Phase.OPEN) return;
         phase = empty() ? Phase.CLOSED : Phase.DRAINING;
