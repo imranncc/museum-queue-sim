@@ -84,6 +84,15 @@ final class Dome {
         } finally { lock.unlock(); }
     }
 
+    boolean sealForShutdown(Budget budget) throws InterruptedException {
+        if (!budget.acquire(lock)) return false;
+        try {
+            state.stop();
+            changed.signalAll();
+            return true;
+        } finally { lock.unlock(); }
+    }
+
     boolean reopen(Duration span) throws InterruptedException {
         var b = new Budget(span);
         if (!b.acquire(lock)) return false;
