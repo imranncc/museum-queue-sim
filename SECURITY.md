@@ -1,0 +1,1 @@
+This offline exercise has no supported deployment. Keep real access data, credentials and private traces out of reports. For sensitive defects use a verified private maintainer channel if available. Withhold details from public issues until a channel is confirmed.
