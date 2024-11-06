@@ -6,12 +6,20 @@ final class Dome {
     enum Outcome { ADMITTED, SEALED, TIMEOUT }
     record Result(Outcome outcome, Projection.Pass pass) {}
     private final Projection state;
-    private final Lock lock = new ReentrantLock(true);
-    private final Condition changed = lock.newCondition();
-    private final Condition queue = lock.newCondition();
+    private final ReentrantLock lock;
+    private final Condition changed;
+    private final Condition queue;
     private int waiting;
 
-    Dome(int capacity) { state = new Projection(capacity); }
+    Dome(int capacity) { this(capacity, new ReentrantLock(true)); }
+
+    // Package-local fixture seam for ordering lock handoffs without sleeps.
+    Dome(int capacity, ReentrantLock lock) {
+        this.lock = lock;
+        state = new Projection(capacity);
+        changed = lock.newCondition();
+        queue = lock.newCondition();
+    }
 
     Result enter(Duration span) throws InterruptedException {
         var b = new Budget(span);
