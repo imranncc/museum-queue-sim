@@ -1,0 +1,1 @@
+Keep fixtures fictional. Include the smallest failing interleaving with each change. Use latches to demonstrate the order and run `./check.sh`. Explain any change to event compatibility and include a trace the previous validator would misread.
